@@ -1,47 +1,87 @@
 import json
 import os
 import sys
+from datetime import datetime
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.hibob_client import HiBobClient
+from app.postgres import get_connection, upsert_hibob_employee
+
+
+FIELDS = [
+    "root.id",
+    "root.firstName",
+    "root.secondName",
+    "root.surname",
+    "root.email",
+    "work.employeeIdInCompany",
+    "work.title",
+    "work.department",
+    "work.site",
+    "work.startDate",
+    "address.city",
+    "financial.bankName",
+    "financial.accountnumber",
+    "financial.bankAccountType",
+    "payroll.salary.monthlyPayment",
+    "payroll.salary.payment.currency",
+]
+
+
+def employee_label(employee: dict) -> str:
+    first_name = employee.get("firstName") or ""
+    surname = employee.get("surname") or ""
+    hibob_id = employee.get("id") or "NO_ID"
+    name = f"{first_name} {surname}".strip()
+    return f"{name} ({hibob_id})" if name else hibob_id
 
 
 def main():
-    client = HiBobClient()
-
-    fields = [
-        "root.id",
-        "root.firstName",
-        "root.secondName",
-        "root.surname",
-        "root.email",
-        "work.employeeIdInCompany",
-        "work.title",
-        "work.department",
-        "work.site",
-        "work.startDate",
-        "address.city",
-        "financial.bankName",
-        "financial.accountnumber",
-        "financial.bankAccountType",
-        "payroll.salary.monthlyPayment",
-        "payroll.salary.payment.currency",
-    ]
+    started_at = datetime.now()
 
     print("Consultando empleados activos en HiBob...")
-
-    response = client.search_people(fields=fields, show_inactive=False)
+    client = HiBobClient()
+    response = client.search_people(fields=FIELDS, show_inactive=False)
     employees = response.get("employees", [])
 
-    print(f"Empleados activos recibidos: {len(employees)}")
+    total = len(employees)
+    print(f"Empleados recibidos desde HiBob: {total}")
 
     os.makedirs("output", exist_ok=True)
-
     with open("output/hibob_employees_sample.json", "w", encoding="utf-8") as f:
         json.dump(employees[:5], f, indent=4, ensure_ascii=False)
 
-    print("Muestra guardada en output/hibob_employees_sample.json")
+    synced = 0
+    errors = 0
+
+    conn = get_connection()
+
+    try:
+        for index, employee in enumerate(employees, start=1):
+            label = employee_label(employee)
+
+            try:
+                upsert_hibob_employee(conn, employee)
+                conn.commit()
+                synced += 1
+                print(f"[{index}/{total}] OK - {label}")
+
+            except Exception as e:
+                conn.rollback()
+                errors += 1
+                print(f"[{index}/{total}] ERROR - {label} - {e}")
+
+    finally:
+        conn.close()
+
+    duration = datetime.now() - started_at
+
+    print("\n===== RESUMEN SYNC =====")
+    print(f"Empleados recibidos: {total}")
+    print(f"Sincronizados: {synced}")
+    print(f"Errores: {errors}")
+    print(f"Duración: {duration}")
 
 
 if __name__ == "__main__":
