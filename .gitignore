@@ -5,3 +5,6 @@ __pycache__/
 output/*.json
 output/*.sql
 *.log
+output/*.xlsx
+output/*.json
+output/*.sql
