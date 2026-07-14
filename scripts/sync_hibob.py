@@ -10,22 +10,82 @@ from app.postgres import get_connection, upsert_hibob_employee
 
 
 FIELDS = [
+    # =========================
+    # Datos básicos
+    # =========================
     "root.id",
     "root.firstName",
     "root.secondName",
     "root.surname",
     "root.email",
+
+    # =========================
+    # Información laboral
+    # =========================
     "work.employeeIdInCompany",
     "work.title",
     "work.department",
     "work.site",
     "work.startDate",
+    "work.originalStartDate",
+
+    # =========================
+    # Información personal
+    # =========================
+    "personal.birthDate",
+    "personal.custom.field_1700835733197",
+
+    # =========================
+    # Identificación
+    # =========================
+    "identification.custom.field_1741356531645",
+
+    # =========================
+    # Datos legales
+    # =========================
+    "employee.legalSex",
+    "home.familyStatus",
+
+    # =========================
+    # Contacto
+    # =========================
+    "home.mobilePhone",
+    "home.privateEmail",
+
+    # =========================
+    # Dirección
+    # =========================
+    "address.line1",
+    "address.line2",
+    "address.fullAddress",
     "address.city",
+    "address.country",
+
+    # =========================
+    # Información bancaria
+    # =========================
     "financial.bankName",
     "financial.accountnumber",
     "financial.bankAccountType",
+
+    # =========================
+    # Contacto de emergencia
+    # =========================
+    "emergency.firstName",
+    "emergency.secondName",
+    "emergency.surname",
+    "emergency.mobilePhone",
+    "emergency.phone",
+
+    # =========================
+    # Payroll
+    # =========================
+    "payroll.employment.contract",
+    "payroll.employment.salaryPayType",
+
     "payroll.salary.monthlyPayment",
     "payroll.salary.payment.currency",
+    "payroll.salary.payFrequency",
 ]
 
 
@@ -49,7 +109,12 @@ def main():
     print(f"Empleados recibidos desde HiBob: {total}")
 
     os.makedirs("output", exist_ok=True)
-    with open("output/hibob_employees_sample.json", "w", encoding="utf-8") as f:
+
+    with open(
+        "output/hibob_employees_sample.json",
+        "w",
+        encoding="utf-8"
+    ) as f:
         json.dump(employees[:5], f, indent=4, ensure_ascii=False)
 
     synced = 0
